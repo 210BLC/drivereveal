@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>DriveReveal einrichten</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icons/icon32.png">
+<style>
+  :root {
+    --bg: #0C0A11; --card: rgba(22, 18, 30, .82); --line: rgba(255, 255, 255, .08);
+    --text: #F5EEF6; --muted: #A79DB2; --pink: #E6007E; --pink2: #FF4FA8;
+    --grad: linear-gradient(135deg, #E6007E 0%, #FF4FA8 100%);
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { margin: 0; color: var(--text); min-height: 100vh;
+    font: 15px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, rgba(230, 0, 126, .22), transparent 60%), var(--bg); }
+
+  /* skull pattern */
+  body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: url("welcome/pattern.png") 0 0 / 240px 240px repeat; opacity: .07;
+    -webkit-mask-image: radial-gradient(ellipse at 50% 30%, transparent 0 22%, #000 70%);
+            mask-image: radial-gradient(ellipse at 50% 30%, transparent 0 22%, #000 70%);
+    animation: drift 90s linear infinite; }
+  @keyframes drift { to { background-position: 240px -480px; } }
+
+  .wrap { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: 0 24px 56px; }
+
+  /* ---------- hero ---------- */
+  .hero { text-align: center; padding: 40px 0 26px; }
+  .logo { position: relative; display: inline-block; margin: 0 auto 14px; }
+  .logo::before { content: ""; position: absolute; inset: 0 10% 25%; border-radius: 50%;
+    background: radial-gradient(circle, rgba(230, 0, 126, .22), transparent 65%);
+    filter: blur(34px); animation: glow 2.6s ease-in-out infinite; }
+  .art { position: relative; margin: 0; text-align: left; white-space: pre; user-select: none;
+    font: 600 9px/1.2 "SF Mono", Menlo, Monaco, "DejaVu Sans Mono", monospace; letter-spacing: 0; color: var(--pink); }
+  .art .s { color: #FFD6EB; background: rgba(230, 0, 126, .78); text-shadow: 0 0 4px rgba(255, 255, 255, .25); }
+  .art .f { display: inline-block; color: #FFE3F1; background: rgba(255, 45, 150, .62); box-shadow: 0 0 10px rgba(255, 45, 150, .45);
+    animation: lick 1.7s ease-in-out infinite; animation-delay: calc(var(--r) * -.085s); }
+  .art .f.hot { background: rgba(255, 120, 190, .95); color: #fff; box-shadow: 0 0 14px #FF4FA8; }
+  @keyframes lick {
+    0%, 100% { transform: translate(0, 0); opacity: .82; }
+    50% { transform: translate(var(--dx), -1px); opacity: 1; }
+  }
+  @keyframes glow { 0%, 100% { opacity: .75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
+
+  .embers { position: absolute; inset: -6% 6% 45%; pointer-events: none; }
+  .embers i { position: absolute; bottom: 0; border-radius: 50%; background: var(--pink2);
+    box-shadow: 0 0 8px 2px rgba(255, 79, 168, .8); opacity: 0; animation: rise linear infinite; }
+  @keyframes rise {
+    0% { transform: translate(0, 0) scale(1); opacity: 0; }
+    15% { opacity: 1; }
+    100% { transform: translate(var(--dx), -190px) scale(.3); opacity: 0; }
+  }
+
+  h1 { margin: 0; font-size: 38px; letter-spacing: -.6px; font-weight: 800;
+    background: linear-gradient(180deg, #fff 0%, #FFC2E2 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p { margin: 6px 0 0; color: var(--muted); font-size: 16.5px; }
+
+  /* ---------- steps ---------- */
+  .step { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 22px 24px 24px; margin-bottom: 16px; display: grid; grid-template-columns: 40px 1fr; gap: 4px 16px;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 20px 40px rgba(0, 0, 0, .35); }
+  .step.active { border-color: rgba(230, 0, 126, .45); box-shadow: 0 0 0 1px rgba(230, 0, 126, .15), 0 20px 50px rgba(230, 0, 126, .12); }
+  .num { width: 36px; height: 36px; border-radius: 12px; background: var(--grad); color: #fff; font-weight: 800;
+    display: grid; place-items: center; font-size: 16px; grid-row: span 2; box-shadow: 0 6px 18px rgba(230, 0, 126, .35); }
+  .done .num { background: transparent; color: var(--pink2); box-shadow: inset 0 0 0 2px var(--pink); }
+  h2 { margin: 5px 0 0; font-size: 18px; }
+  .body { grid-column: 2; color: var(--muted); }
+  .body p { margin: 6px 0 0; }
+  .body b { color: var(--text); }
+
+  .cmd { margin-top: 14px; display: flex; align-items: stretch; border-radius: 14px; overflow: hidden;
+    background: #07060A; border: 1px solid rgba(230, 0, 126, .35); }
+  .cmd code { flex: 1; padding: 14px 16px; color: #FFD3EA; font: 13px/1.45 "SF Mono", Menlo, monospace; word-break: break-all; }
+  .cmd code::before { content: "$ "; color: var(--pink2); }
+  button { font: inherit; font-weight: 700; border: 0; cursor: pointer; color: #fff; background: var(--grad);
+    padding: 0 20px; transition: filter .15s, transform .1s, box-shadow .2s; }
+  button:hover { filter: brightness(1.1); }
+  button:active { transform: scale(.98); }
+  button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .cmd button { min-width: 124px; }
+  .big { border-radius: 14px; padding: 13px 26px; margin-top: 16px; font-size: 15.5px;
+    box-shadow: 0 10px 30px rgba(230, 0, 126, .45); }
+  .big:hover { box-shadow: 0 12px 38px rgba(230, 0, 126, .6); }
+  .copied { background: #1F9D5A !important; }
+  .hint .cmd { margin-top: 10px; }
+  .step.update { border-color: rgba(255, 79, 168, .7); }
+  .step[hidden] { display: none; }
+  ol.mini { margin: 12px 0 0; padding-left: 20px; }
+  ol.mini li { margin: 4px 0; }
+  ol.mini li::marker { color: var(--pink2); font-weight: 700; }
+  kbd { font: 12px "SF Mono", Menlo, monospace; background: #221C2C; border: 1px solid #3A3046; border-bottom-width: 2px;
+    border-radius: 6px; padding: 1px 6px; color: var(--text); }
+  .hint { margin-top: 12px; font-size: 13.5px; padding: 10px 12px; border-radius: 10px;
+    background: rgba(230, 0, 126, .1); border: 1px solid rgba(230, 0, 126, .25); color: #F2C9DD; display: none; }
+  .hint.show { display: block; }
+
+  .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+  .way { border: 1px solid var(--line); background: rgba(255, 255, 255, .02); border-radius: 14px; padding: 12px 14px; font-size: 13.5px; }
+  .way b { display: block; margin-bottom: 3px; }
+
+  footer { margin-top: 26px; color: var(--muted); font-size: 13.5px; }
+  footer details { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin-bottom: 10px; }
+  footer summary { cursor: pointer; font-weight: 600; color: var(--text); }
+  footer summary::marker { color: var(--pink2); }
+  footer code { color: #FFD3EA; font: 12.5px "SF Mono", Menlo, monospace; word-break: break-all; }
+  .made { text-align: center; margin-top: 26px; font-size: 12px; letter-spacing: .4px; color: #6E6478; }
+
+  @media (max-width: 640px) { .ways { grid-template-columns: 1fr; } h1 { font-size: 32px; } }
+  @media (prefers-reduced-motion: reduce) {
+    body::before, .logo::before, .art .f, .embers i { animation: none !important; }
+    .embers { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <div class="logo" aria-hidden="true">
+      <div class="embers" id="embers"></div>
+      <pre class="art" id="art"></pre>
+    </div>
+    <h1>DriveReveal</h1>
+    <p>Google-Drive-Dateien mit einem Klick im Finder öffnen</p>
+  </section>
+
+  <section class="step update" id="update" hidden>
+    <div class="num">↑</div>
+    <h2>Neue Version <span id="updVer"></span> verfügbar</h2>
+    <div class="body">
+      <p>Im Terminal einfügen und Enter – die Erweiterung aktualisiert sich danach von selbst.</p>
+      <div class="cmd"><code class="installCmd"></code><button class="copyBtn" type="button">Kopieren</button></div>
+    </div>
+  </section>
+
+  <section class="step done">
+    <div class="num">✓</div>
+    <h2>Helper installiert</h2>
+    <div class="body"><p>Mit der Zeile im Terminal erledigt.</p></div>
+  </section>
+
+  <section class="step done">
+    <div class="num">✓</div>
+    <h2>Chrome-Erweiterung geladen</h2>
+    <div class="body"><p>Tipp: Puzzle-Symbol oben rechts in Chrome → DriveReveal <b>anheften</b>.</p></div>
+  </section>
+
+  <section class="step active">
+    <div class="num">3</div>
+    <h2>Testen</h2>
+    <div class="body">
+      <p>Chrome fragt einmal, ob DriveReveal geöffnet werden darf: <b>»Immer erlauben«</b> anhaken und bestätigen.
+         Danach erscheint oben rechts die Mitteilung <b>»Alles bereit ✓«</b>.</p>
+      <button id="test" class="big" type="button">Jetzt testen</button>
+      <div id="testHint" class="hint">
+        <b>Keine Mitteilung?</b> Dann fehlt der Helper. Diese Zeile im Terminal einfügen
+        (<kbd>⌘</kbd> + <kbd>Leertaste</kbd> → »Terminal«), Enter, nochmal testen:
+        <div class="cmd"><code class="installCmd"></code><button class="copyBtn" type="button">Kopieren</button></div>
+        <p style="margin:10px 0 0">Mitteilungen von »Skript-Editor« müssen in den Systemeinstellungen erlaubt sein.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="num">★</div>
+    <h2>So benutzt du es</h2>
+    <div class="body">
+      <div class="ways">
+        <div class="way"><b>Button</b>Drive-Datei öffnen → rechts am Rand auf »In Finder öffnen«</div>
+        <div class="way"><b>Tastenkürzel</b><kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>F</kbd> auf jeder Drive- oder Docs-Seite</div>
+        <div class="way"><b>Rechtsklick</b>Auf einen Drive-Link → »Im Finder öffnen«</div>
+      </div>
+      <p>Der Finder springt zur Datei, und der lokale Pfad liegt in der Zwischenablage.</p>
+    </div>
+  </section>
+
+  <footer>
+    <details>
+      <summary>Update &amp; Neu installieren</summary>
+      <p>Einfach dieselbe Zeile nochmal im Terminal ausführen – die Erweiterung übernimmt die neue Version
+         innert einer Minute automatisch (sonst Chrome einmal neu starten). Ein rotes »NEU« am DriveReveal-Symbol zeigt, wenn es ein Update gibt.</p>
+      <div class="cmd"><code class="installCmd"></code><button class="copyBtn" type="button">Kopieren</button></div>
+    </details>
+    <details>
+      <summary>Voraussetzungen</summary>
+      <p>Mac mit Google Drive für Desktop (angemeldet, Standardmodus »Streamen«). Die Datei muss in deinem Drive oder einer
+         geteilten Ablage liegen – Dateien nur unter »Für mich freigegeben« sind nicht lokal vorhanden.
+         Abhilfe: in Drive Rechtsklick → Organisieren → Verknüpfung hinzufügen.</p>
+    </details>
+    <details>
+      <summary>Datenschutz</summary>
+      <p>Alles läuft lokal. Die Erweiterung liest nur die Datei-ID aus der Drive-Adresse; der Helper schlägt sie in der lokalen
+         Datenbank von Drive für Desktop nach (nur lesend). Es werden keine Daten gesendet. Einzige Verbindung nach aussen:
+         die Erweiterung prüft auf GitHub, ob es eine neue Version gibt.</p>
+    </details>
+    <details>
+      <summary>Entfernen</summary>
+      <p>Im Terminal: <code id="uninstall"></code><br>Danach die Erweiterung unter chrome://extensions entfernen.</p>
+    </details>
+    <div class="made">DRIVEREVEAL <span id="ver"></span></div>
+  </footer>
+</div>
+<script src="welcome/art.js"></script>
+<script src="welcome.js"></script>
+</body>
+</html>

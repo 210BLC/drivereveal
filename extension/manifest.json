@@ -1,0 +1,62 @@
+{
+  "manifest_version": 3,
+  "name": "DriveReveal – In Finder öffnen",
+  "short_name": "DriveReveal",
+  "version": "1.2.0",
+  "description": "Öffnet Google-Drive-Dateien und -Ordner mit einem Klick im Finder (benötigt Google Drive für Desktop + DriveReveal-Helper).",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Im Finder öffnen (⌥⇧F)",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "contextMenus",
+    "scripting",
+    "activeTab",
+    "storage",
+    "alarms"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://drive.google.com/*",
+        "https://docs.google.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "reveal": {
+      "suggested_key": {
+        "default": "Alt+Shift+F",
+        "mac": "Alt+Shift+F"
+      },
+      "description": "Aktuelle Drive-Datei im Finder öffnen"
+    }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icons/creator.png"
+      ],
+      "matches": [
+        "https://drive.google.com/*",
+        "https://docs.google.com/*"
+      ]
+    }
+  ]
+}
