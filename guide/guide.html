@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>DriveReveal Setup</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0C0A11; --card: #16121E; --card2: #1C1726; --line: rgba(255,255,255,.08);
+    --text: #F6EFF7; --muted: #A097AB; --dim: #6F6679;
+    --pink: #E6007E; --pink2: #FF4FA8; --ok: #2BD47D;
+    --grad: linear-gradient(135deg, #E6007E 0%, #FF4FA8 100%);
+    --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased; user-select: none; cursor: default; }
+  body::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(520px 340px at 50% -8%, rgba(230,0,126,.26), transparent 70%); }
+  body::after { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .05; z-index: 0;
+    background: url("pattern.png") 0 0 / 200px 200px repeat; animation: drift 80s linear infinite;
+    -webkit-mask-image: linear-gradient(transparent, #000 60%); }
+  @keyframes drift { to { background-position: 200px -400px; } }
+
+  .screen { position: absolute; inset: 0; z-index: 1; padding: 18px 22px 22px; display: flex; flex-direction: column;
+    opacity: 0; transform: translateY(14px) scale(.99); pointer-events: none;
+    transition: opacity .45s var(--ease), transform .45s var(--ease); }
+  .screen.on { opacity: 1; transform: none; pointer-events: auto; }
+
+  button { font: inherit; border: 0; cursor: pointer; }
+  .cta { width: 100%; height: 50px; border-radius: 15px; color: #fff; font-weight: 700; font-size: 15.5px;
+    background: var(--grad); box-shadow: 0 10px 30px rgba(230,0,126,.42), inset 0 1px 0 rgba(255,255,255,.25);
+    transition: transform .15s var(--ease), box-shadow .2s, filter .2s; }
+  .cta:hover { filter: brightness(1.08); box-shadow: 0 14px 38px rgba(230,0,126,.55), inset 0 1px 0 rgba(255,255,255,.25); }
+  .cta:active { transform: scale(.98); }
+  .link { background: none; color: var(--muted); font-size: 12.5px; padding: 6px 4px; text-decoration: underline;
+    text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,.2); }
+  .link:hover { color: var(--text); }
+
+  /* ---------- code skull ---------- */
+  .art { margin: 0; white-space: pre; text-align: left; font: 700 4.4px/1.2 "SF Mono", Menlo, monospace; color: var(--pink); }
+  .art .s { color: #FFD6EB; background: rgba(230,0,126,.8); }
+  .art .f { display: inline-block; color: #FFE3F1; background: rgba(255,45,150,calc(.35 + .35 * var(--heat, .5)));
+    box-shadow: 0 0 calc(4px + 10px * var(--heat, .5)) rgba(255,45,150,.5);
+    animation: lick calc(2.4s - 1s * var(--heat, .5)) ease-in-out infinite; animation-delay: calc(var(--r) * -.085s); }
+  .art .f.hot { background: rgba(255,140,200,.95); }
+  @keyframes lick { 0%,100% { transform: translate(0,0); opacity: .8; }
+    50% { transform: translate(calc(var(--dx) * var(--heat, .5)), calc(-1px * var(--heat, .5))); opacity: 1; } }
+  .skullwrap { position: relative; display: flex; justify-content: center; }
+  .skullwrap::before { content: ""; position: absolute; inset: 0 22% 30%; border-radius: 50%;
+    background: radial-gradient(circle, rgba(230,0,126,calc(.15 + .3 * var(--heat,.5))), transparent 65%); filter: blur(26px); }
+
+  /* ---------- intro ---------- */
+  #intro { justify-content: center; text-align: center; gap: 0; }
+  #intro h1 { margin: 18px 0 4px; font-size: 30px; letter-spacing: -.6px; font-weight: 800; }
+  #intro p.lead { margin: 0 auto; color: var(--muted); font-size: 15.5px; max-width: 300px; }
+  .chips { display: flex; justify-content: center; gap: 8px; margin: 20px 0 26px; flex-wrap: wrap; }
+  .chip { padding: 6px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: #FFD3EA;
+    background: rgba(230,0,126,.12); border: 1px solid rgba(230,0,126,.3); }
+  .wave { display: inline-block; transform-origin: 70% 70%; animation: wave 2.4s ease-in-out infinite; }
+  @keyframes wave { 0%,60%,100% { transform: rotate(0); } 10%,30% { transform: rotate(16deg); } 20%,40% { transform: rotate(-8deg); } }
+
+  /* ---------- steps ---------- */
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .top img { width: 28px; height: 28px; border-radius: 8px; }
+  .top b { font-size: 14.5px; }
+  .top .count { margin-left: auto; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; border-radius: 6px; background: rgba(255,255,255,.07); overflow: hidden; margin-bottom: 18px; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #E6007E, #FF4FA8, #FFB3D9);
+    box-shadow: 0 0 14px rgba(255,79,168,.8); transition: width .8s var(--ease); }
+
+  .steps { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+  .step { border-radius: 18px; background: var(--card); border: 1px solid var(--line); overflow: hidden;
+    transition: border-color .3s, background .3s, box-shadow .3s; }
+  .step.active { background: var(--card2); border-color: rgba(230,0,126,.45);
+    box-shadow: 0 0 0 1px rgba(230,0,126,.12), 0 18px 40px rgba(0,0,0,.35); }
+  .shead { display: flex; align-items: center; gap: 12px; padding: 13px 15px; }
+  .dot { flex: none; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-weight: 800;
+    font-size: 13.5px; color: var(--dim); background: rgba(255,255,255,.05); transition: all .35s var(--ease); }
+  .step.active .dot { color: #fff; background: var(--grad); box-shadow: 0 6px 16px rgba(230,0,126,.4); }
+  .step.done .dot { color: #0C0A11; background: var(--ok); animation: pop .5s var(--ease); }
+  @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+  .stitle { font-weight: 700; font-size: 14.5px; }
+  .ssub { color: var(--muted); font-size: 12.5px; margin-top: 1px; }
+  .step:not(.active) .ssub { color: var(--dim); }
+  .sbody { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .5s var(--ease); }
+  .sbody > div { overflow: hidden; }
+  .step.active .sbody { grid-template-rows: 1fr; }
+  .sinner { padding: 0 15px 15px; }
+  .sinner p { margin: 0 0 12px; color: #D9D0DE; font-size: 13.5px; }
+  .sinner p b { color: #fff; }
+  .wait { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; color: var(--muted); font-size: 12.5px; min-height: 22px; }
+  .dots i { display: inline-block; width: 5px; height: 5px; margin: 0 2px; border-radius: 50%; background: var(--pink2);
+    animation: blink 1.2s infinite; }
+  .dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%,80%,100% { opacity: .2; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+  .later { text-align: center; opacity: 0; transition: opacity .5s; pointer-events: none; }
+  .later.show { opacity: 1; pointer-events: auto; }
+
+  /* ---------- illustrations ---------- */
+  .mock { position: relative; height: 150px; margin: 2px 0 14px; border-radius: 14px; overflow: hidden;
+    background: linear-gradient(180deg, #221B2E, #17121F); border: 1px solid var(--line); }
+  .mwin { position: absolute; left: 14px; right: 14px; top: 12px; bottom: 0; border-radius: 10px 10px 0 0; background: #F4F2F7; color: #222; overflow: hidden; }
+  .mbar { height: 20px; display: flex; align-items: center; gap: 5px; padding: 0 8px; background: #E4E0EA; }
+  .mbar i { width: 7px; height: 7px; border-radius: 50%; background: #C9C2D3; }
+  .mbar span { margin-left: 8px; font-size: 8.5px; color: #7A7286; background: #fff; border-radius: 6px; padding: 1px 8px; }
+  .mrow { display: flex; align-items: center; gap: 9px; padding: 14px 14px; }
+  .mrow img { width: 34px; height: 34px; }
+  .mrow b { display: block; font-size: 12.5px; } .mrow small { color: #888; font-size: 9.5px; }
+  .mbtn { display: inline-block; padding: 6px 11px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+  .blue { background: #2F6FEB; color: #fff; } .ghost { color: #2F6FEB; }
+  .pinkb { background: var(--grad); color: #fff; }
+  .mrow .mbtn { margin-left: auto; }
+  .mdialog { position: absolute; left: 50%; top: 34px; width: 230px; margin-left: -115px; padding: 12px 13px; border-radius: 10px;
+    background: #fff; color: #222; box-shadow: 0 14px 40px rgba(0,0,0,.35); font-size: 10.5px; opacity: 0; transform: translateY(8px) scale(.96); }
+  .mdialog b { display: block; font-size: 11.5px; margin-bottom: 3px; }
+  .mdialog small { color: #777; display: block; margin-bottom: 9px; }
+  .mdialog .r { display: flex; justify-content: flex-end; gap: 6px; }
+  .check { display: flex; align-items: center; gap: 6px; margin: 4px 0 10px; font-size: 10px; }
+  .check i { position: relative; width: 12px; height: 12px; border-radius: 3px; border: 1.5px solid #9AA6BD; font-style: normal; }
+  .check i b { position: absolute; inset: -1.5px; border-radius: 3px; background: #2F6FEB; color: #fff; font-size: 9px; display: grid; place-items: center; }
+  .cursor { position: absolute; width: 18px; height: 22px; left: 0; top: 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); z-index: 5; }
+  .ring { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; border: 2px solid var(--pink2); opacity: 0; z-index: 4; }
+  .okbadge { position: absolute; right: 22px; top: 104px; padding: 7px 11px; border-radius: 10px; font-size: 10.5px; font-weight: 700;
+    background: rgba(20,18,28,.92); color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.4); opacity: 0; transform: translateX(20px); }
+  .okbadge em { color: var(--ok); font-style: normal; }
+
+  /* step 2 animation: store button -> confirm dialog -> added */
+  .m2 .cursor { animation: c2 6s var(--ease) infinite; }
+  .m2 .ring { animation: r2 6s infinite; }
+  .m2 .mdialog { animation: d2 6s var(--ease) infinite; }
+  .m2 .okbadge { animation: k2 6s var(--ease) infinite; }
+  @keyframes c2 { 0% { transform: translate(140px, 140px); } 22%,30% { transform: translate(246px, 65px); }
+    50%,58% { transform: translate(202px, 114px); } 80%,100% { transform: translate(320px, 170px); } }
+  @keyframes r2 { 0%,25% { left: 248px; top: 67px; opacity: 0; transform: scale(.4); } 28% { opacity: 1; } 34% { opacity: 0; transform: scale(1.6); }
+    52% { left: 204px; top: 116px; opacity: 0; transform: scale(.4); } 55% { opacity: 1; } 61%,100% { left: 204px; top: 116px; opacity: 0; transform: scale(1.6); } }
+  @keyframes k2 { 0%,64% { opacity: 0; transform: translateX(20px); } 70%,94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+  /* step 3 animation: test button -> allow dialog -> notification */
+  .mwin.dark { background: #110E17; color: #fff; }
+  .mwin.dark .mbar { background: #1E1828; } .mwin.dark .mbar i { background: #3A3046; }
+  .mwin.dark .mbar span { background: #2A2234; color: #B9AFC6; }
+  .m3 .cursor { animation: c3 6.4s var(--ease) infinite; }
+  .m3 .ring { animation: r3 6.4s infinite; }
+  .m3 .mdialog { animation: d3 6.4s var(--ease) infinite; top: 30px; }
+  .m3 .okbadge { animation: k3 6.4s var(--ease) infinite; top: 104px; }
+  .m3 .tick { animation: t3 6.4s infinite; }
+  @keyframes c3 { 0% { transform: translate(180px, 150px); } 20%,28% { transform: translate(273px, 83px); }
+    42%,48% { transform: translate(74px, 70px); } 60%,66% { transform: translate(215px, 101px); } 85%,100% { transform: translate(320px, 170px); } }
+  @keyframes r3 { 0%,22% { left: 275px; top: 85px; opacity: 0; transform: scale(.4); } 25% { opacity: 1; } 31% { opacity: 0; transform: scale(1.6); }
+    44% { left: 76px; top: 72px; opacity: 0; transform: scale(.4); } 46% { opacity: 1; } 51% { left: 76px; top: 72px; opacity: 0; transform: scale(1.6); }
+    62% { left: 217px; top: 103px; opacity: 0; transform: scale(.4); } 64% { opacity: 1; } 70%,100% { left: 217px; top: 103px; opacity: 0; transform: scale(1.6); } }
+  @keyframes d3 { 0%,28% { opacity: 0; transform: translateY(8px) scale(.96); } 34%,66% { opacity: 1; transform: none; } 72%,100% { opacity: 0; transform: translateY(-4px) scale(.98); } }
+  @keyframes t3 { 0%,45% { opacity: 0; } 47%,100% { opacity: 1; } }
+  @keyframes k3 { 0%,72% { opacity: 0; transform: translateX(20px); } 78%,95% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+  .m3 .mrow { padding-top: 18px; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .m3 .mrow small { color: #9A90A8; }
+
+  /* chrome missing */
+  .warn { padding: 12px 13px; border-radius: 12px; background: rgba(255,180,0,.08); border: 1px solid rgba(255,180,0,.3); color: #FFE2A6; font-size: 13px; margin-bottom: 12px; }
+
+  /* ---------- toast ---------- */
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 30px); opacity: 0; padding: 10px 16px; border-radius: 14px;
+    background: #fff; color: #120E18; font-weight: 700; font-size: 13.5px; box-shadow: 0 16px 40px rgba(0,0,0,.45);
+    transition: all .45s var(--ease); white-space: nowrap; z-index: 20; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- finale ---------- */
+  #done { justify-content: center; text-align: center; }
+  #done h1 { margin: 16px 0 2px; font-size: 32px; letter-spacing: -.6px; font-weight: 800; }
+  #done p.lead { margin: 0 0 18px; color: var(--muted); font-size: 15px; }
+  .uses { display: grid; gap: 8px; margin-bottom: 20px; text-align: left; }
+  .use { display: flex; gap: 11px; align-items: center; padding: 10px 12px; border-radius: 13px; background: var(--card); border: 1px solid var(--line); font-size: 13px; }
+  .use span { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: rgba(230,0,126,.14); font-size: 14px; }
+  .use b { color: #fff; }
+  kbd { font: 11px "SF Mono", Menlo, monospace; background: #241D2E; border: 1px solid #3A3046; border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; color: #fff; }
+  canvas#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- intro -->
+<section class="screen on" id="intro">
+  <div class="skullwrap" style="--heat:.45"><pre class="art" id="art1"></pre></div>
+  <h1>Hey <span class="wave">👋</span></h1>
+  <p class="lead">Lass uns DriveReveal einrichten. Ich zeig dir jeden Klick.</p>
+  <div class="chips"><span class="chip">3 Schritte</span><span class="chip">≈ 1 Minute</span><span class="chip">0 % Technik nötig</span></div>
+  <button class="cta" id="start" type="button">Los geht's →</button>
+</section>
+
+<!-- steps -->
+<section class="screen" id="steps">
+  <div class="top"><img src="icon128.png" alt=""><b>DriveReveal Setup</b><span class="count" id="count">1 von 3 erledigt</span></div>
+  <div class="bar"><i id="bar"></i></div>
+
+  <div class="steps">
+    <div class="step done" id="s1">
+      <div class="shead"><div class="dot">✓</div><div><div class="stitle">Helper installiert</div>
+        <div class="ssub">Der kleine Kerl verbindet Chrome mit dem Finder.</div></div></div>
+    </div>
+
+    <div class="step" id="s2">
+      <div class="shead"><div class="dot">2</div><div><div class="stitle">Erweiterung zu Chrome hinzufügen</div>
+        <div class="ssub" id="s2sub">Zwei Klicks im Chrome Web Store.</div></div></div>
+      <div class="sbody"><div><div class="sinner">
+        <div class="warn" id="nochrome" hidden>Google Chrome fehlt auf diesem Mac. Erst Chrome installieren, dann hier weiter.</div>
+        <div class="mock m2" aria-hidden="true">
+          <div class="mwin">
+            <div class="mbar"><i></i><i></i><i></i><span>chromewebstore.google.com</span></div>
+            <div class="mrow"><img src="icon128.png" alt=""><div><b>DriveReveal</b><small>Produktivität</small></div>
+              <span class="mbtn blue">Zu Chrome hinzufügen</span></div>
+          </div>
+          <div class="mdialog"><b>»DriveReveal« hinzufügen?</b><small>Die Erweiterung kann Daten auf Google-Drive-Seiten lesen.</small>
+            <div class="r"><span class="mbtn ghost">Abbrechen</span><span class="mbtn blue">Erweiterung hinzufügen</span></div></div>
+          <div class="okbadge"><em>✓</em> DriveReveal wurde hinzugefügt</div>
+          <div class="ring"></div>
+          <svg class="cursor" viewBox="0 0 18 22"><path d="M1 1l15 11-6.6 1.2L13 20.5l-3 1.3-3.6-7.3L1 19z" fill="#fff" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/></svg>
+        </div>
+        <p id="s2text">Klick auf den Button – Chrome öffnet die Seite. Dort <b>»Zu Chrome hinzufügen«</b> und dann <b>»Erweiterung hinzufügen«</b>.</p>
+        <button class="cta" id="store" type="button">Chrome Web Store öffnen</button>
+        <div class="wait" id="w2" hidden><span class="dots"><i></i><i></i><i></i></span><span>Ich warte, bis Chrome Bescheid gibt …</span></div>
+        <div class="later" id="later2"><button class="link" id="skip2" type="button">Hab ich schon gemacht →</button></div>
+      </div></div></div>
+    </div>
+
+    <div class="step" id="s3">
+      <div class="shead"><div class="dot">3</div><div><div class="stitle">Einmal testen</div>
+        <div class="ssub">Damit Chrome DriveReveal öffnen darf.</div></div></div>
+      <div class="sbody"><div><div class="sinner">
+        <div class="mock m3" aria-hidden="true">
+          <div class="mwin dark">
+            <div class="mbar"><i></i><i></i><i></i><span>DriveReveal</span></div>
+            <div class="mrow"><small>Schritt 3 · Testen</small><span class="mbtn pinkb">Jetzt testen</span></div>
+          </div>
+          <div class="mdialog"><b>»DriveReveal« öffnen?</b>
+            <div class="check"><i><b class="tick">✓</b></i> Immer erlauben</div>
+            <div class="r"><span class="mbtn ghost">Abbrechen</span><span class="mbtn blue">DriveReveal öffnen</span></div></div>
+          <div class="okbadge"><em>✓</em> Alles bereit</div>
+          <div class="ring"></div>
+          <svg class="cursor" viewBox="0 0 18 22"><path d="M1 1l15 11-6.6 1.2L13 20.5l-3 1.3-3.6-7.3L1 19z" fill="#fff" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/></svg>
+        </div>
+        <p>In Chrome ist der Tab <b>»DriveReveal«</b> aufgegangen. Dort auf <b>»Jetzt testen«</b> klicken, <b>»Immer erlauben«</b> anhaken und bestätigen.</p>
+        <div class="wait"><span class="dots"><i></i><i></i><i></i></span><span>Ich lausche … 👂</span></div>
+        <div class="later" id="later3"><button class="link" id="ping" type="button">Kein DriveReveal-Tab da? Hier testen</button></div>
+      </div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- finale -->
+<section class="screen" id="done">
+  <div class="skullwrap" style="--heat:1"><pre class="art" id="art2"></pre></div>
+  <h1>Startklar! 🔥</h1>
+  <p class="lead">Du bist jetzt offiziell DriveReveal-Profi.</p>
+  <div class="uses">
+    <div class="use"><span>👉</span><div>Drive-Datei öffnen → rechts am Rand <b>»In Finder öffnen«</b></div></div>
+    <div class="use"><span>⌨️</span><div>Oder Tastenkürzel <kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>F</kbd></div></div>
+    <div class="use"><span>🖱️</span><div>Rechtsklick auf einen Drive-Link → <b>»Im Finder öffnen«</b></div></div>
+  </div>
+  <button class="cta" id="close" type="button">Fertig</button>
+</section>
+
+<div class="toast" id="toast"></div>
+<canvas id="confetti"></canvas>
+
+<script src="art.js"></script>
+<script src="guide-ui.js"></script>
+</body>
+</html>

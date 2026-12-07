@@ -4,21 +4,18 @@ Google-Drive-Dateien aus Chrome mit einem Klick im **Finder** öffnen – der lo
 
 <img src="extension/icons/icon128.png" width="64" alt="DriveReveal">
 
-## Installation
+## Installation (1 Minute)
 
-**1.** Terminal öffnen (<kbd>⌘</kbd> + <kbd>Leertaste</kbd>, »Terminal« tippen, Enter), diese Zeile einfügen, Enter:
+1. **Terminal** öffnen: <kbd>⌘</kbd> + <kbd>Leertaste</kbd>, »Terminal« tippen, <kbd>Enter</kbd>
+2. Diese Zeile einfügen und <kbd>Enter</kbd> drücken:
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/210BLC/drivereveal/main/install.sh | bash
-```
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/210BLC/drivereveal/main/install.sh | bash
+   ```
 
-**2.** Klick auf **Chrome öffnen** – Chrome zeigt die Erweiterungsseite. Dort:
+3. Oben rechts öffnet sich der **Setup-Guide** – er zeigt dir jeden Klick und hakt die Schritte selbst ab.
 
-- oben rechts **Entwicklermodus** einschalten
-- **Entpackte Erweiterung laden** klicken
-- <kbd>⌘</kbd><kbd>⇧</kbd><kbd>G</kbd> → <kbd>⌘</kbd><kbd>V</kbd> → Enter → **Auswählen** (der Pfad ist schon kopiert)
-
-**3.** Die Willkommensseite öffnet sich – **Jetzt testen** klicken und bei der Chrome-Abfrage »Immer erlauben« wählen.
+**Nur die Chrome-Erweiterung:** [DriveReveal im Chrome Web Store](https://chromewebstore.google.com/detail/iknocnonekkjnaediooknfenddlnokio)
 
 ## Benutzung
 
@@ -26,10 +23,9 @@ curl -fsSL https://raw.githubusercontent.com/210BLC/drivereveal/main/install.sh 
 - Tastenkürzel <kbd>⌥</kbd><kbd>⇧</kbd><kbd>F</kbd>
 - Rechtsklick auf einen Drive-Link → **Im Finder öffnen**
 
-## Update
+## Updates
 
-Dieselbe Zeile nochmal im Terminal ausführen. Die Erweiterung übernimmt die neue Version innert einer Minute von selbst (sonst Chrome einmal neu starten).
-Ein **NEU** am DriveReveal-Symbol in Chrome zeigt, wenn es ein Update gibt.
+Die Chrome-Erweiterung aktualisiert sich über den Chrome Web Store von selbst.
 
 ## Voraussetzungen
 
@@ -40,8 +36,7 @@ Ein **NEU** am DriveReveal-Symbol in Chrome zeigt, wenn es ein Update gibt.
 ## Datenschutz
 
 Alles läuft lokal. Die Erweiterung liest nur die Datei-ID aus der Drive-Adresse. Der Helper schlägt sie in der lokalen
-Datenbank von Google Drive für Desktop nach (nur lesend) und zeigt die Datei im Finder. Einzige Verbindung nach aussen:
-die Erweiterung prüft hier auf GitHub, ob es eine neue Version gibt.
+Datenbank von Google Drive für Desktop nach (nur lesend) und zeigt die Datei im Finder. Es werden keine Daten gesendet.
 
 ## Entfernen
 

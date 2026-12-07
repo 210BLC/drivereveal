@@ -22,13 +22,6 @@ document.querySelectorAll('.copyBtn').forEach((btn) => {
   });
 });
 
-// update banner when GitHub has a newer version
-chrome.runtime.sendMessage({ type: 'driveReveal:checkUpdate' }, (res) => {
-  if (chrome.runtime.lastError || !res || !res.updateAvailable) return;
-  document.getElementById('updVer').textContent = res.updateAvailable;
-  document.getElementById('update').hidden = false;
-});
-
 // ---------- skull made of code (from skull.c) ----------
 const art = document.getElementById('art');
 const flameSegs = [];

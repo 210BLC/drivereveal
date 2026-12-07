@@ -1,16 +1,20 @@
 #!/bin/bash
-# DriveReveal – Installation und Update in einem Schritt
+# DriveReveal – Installation (Helper + Setup-Guide)
 #   curl -fsSL https://raw.githubusercontent.com/210BLC/drivereveal/main/install.sh | bash
 #
 # 1. Installiert ~/Applications/DriveReveal.app, die gdreveal://-Links öffnet:
 #    Drive-ID in der lokalen Datenbank von Google Drive für Desktop nachschlagen (nur lesend),
 #    Datei im Finder zeigen, Pfad in die Zwischenablage kopieren.
-# 2. Lädt die Chrome-Erweiterung nach ~/Library/Application Support/DriveReveal/Chrome-Extension
-#    und öffnet die Chrome-Erweiterungsseite zum Laden (beim Update: nur Chrome neu starten).
+# 2. Öffnet den Setup-Guide, der durch die Installation der Chrome-Erweiterung
+#    (Chrome Web Store) und den ersten Test führt.
 
 REPO_TAR="https://github.com/210BLC/drivereveal/archive/refs/heads/main.tar.gz"
+EXT_ID="iknocnonekkjnaediooknfenddlnokio"
+STORE_URL="https://chromewebstore.google.com/detail/$EXT_ID"
 APP="$HOME/Applications/DriveReveal.app"
-EXT_DEST="$HOME/Library/Application Support/DriveReveal/Chrome-Extension"
+SUPPORT="$HOME/Library/Application Support/DriveReveal"
+GUIDE="$SUPPORT/guide"
+OLD_EXT="$SUPPORT/Chrome-Extension"
 
 step() { printf '\n\033[1;34m▸ %s\033[0m\n' "$1"; }
 fail() { printf '\n\033[1;31m✗ %s\033[0m\n' "$1"; exit 1; }
@@ -25,7 +29,7 @@ trap 'rm -rf "$TMP"' EXIT
 step "Dateien laden"
 curl -fsSL "$REPO_TAR" | tar -xz -C "$TMP" || fail "Download fehlgeschlagen – Internetverbindung prüfen."
 SRC=$(ls -d "$TMP"/drivereveal-*/ 2>/dev/null | head -1)
-[ -d "$SRC/extension" ] || fail "Download unvollständig."
+[ -d "$SRC/guide" ] || fail "Download unvollständig."
 echo "  ✓"
 
 step "Google Drive für Desktop prüfen"
@@ -68,6 +72,7 @@ ID=$(printf '%s' "$URL" | sed -E 's#^gdreveal://([A-Za-z0-9_-]+).*#\1#')
 if [ -z "$ID" ] || [ "$ID" = "$URL" ]; then notify "Kein Drive-Link" "Im Link wurde keine Datei-ID gefunden."; exit 0; fi
 
 if [ "$ID" = "ping" ]; then
+  mkdir -p "$HOME/Library/Application Support/DriveReveal" && touch "$HOME/Library/Application Support/DriveReveal/ping.ok"
   if ls "$HOME"/Library/Application\ Support/Google/DriveFS/*/metadata_sqlite_db >/dev/null 2>&1; then
     notify "Alles bereit ✓" "DriveReveal funktioniert. Öffne eine Drive-Datei und klicke »In Finder öffnen«."
   else
@@ -152,42 +157,40 @@ touch "$APP"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP"
 echo "  ✓ $APP"
 
-step "Chrome-Erweiterung bereitlegen"
-mkdir -p "$EXT_DEST"
-# always the same folder, so Chrome keeps the loaded extension
-find "$EXT_DEST" -mindepth 1 -delete 2>/dev/null
-cp -R "$SRC/extension/." "$EXT_DEST/"
-VERSION=$(sed -nE 's/.*"version": *"([^"]+)".*/\1/p' "$EXT_DEST/manifest.json" | head -1)
-echo "  ✓ Version $VERSION"
-
-# Already loaded in Chrome? Then this was an update – the extension reloads itself.
-LOADED=0
+# ---------- old developer-mode version (before the Web Store) ----------
+OLD_LOADED=0
 for PREF in "$HOME"/Library/Application\ Support/Google/Chrome/*/Preferences \
             "$HOME"/Library/Application\ Support/Google/Chrome/*/Secure\ Preferences; do
-  [ -f "$PREF" ] && grep -Fq "$EXT_DEST" "$PREF" 2>/dev/null && LOADED=1 && break
+  [ -f "$PREF" ] && grep -Fq "$OLD_EXT" "$PREF" 2>/dev/null && OLD_LOADED=1 && break
 done
-
-if [ "$LOADED" = "1" ]; then
-  printf '\n\033[1;32m✓ Fertig!\033[0m DriveReveal %s – Chrome übernimmt das Update automatisch (innert 1 Minute – sonst Chrome neu starten).\n\n' "$VERSION"
-  exit 0
+if [ "$OLD_LOADED" = "1" ]; then
+  osascript <<'OSA' >/dev/null 2>&1
+tell me to activate
+display dialog "Vorher noch kurz aufräumen 🧹" & return & return & "In Chrome ist noch die alte Test-Version von DriveReveal geladen. Auf der Erweiterungsseite bei »DriveReveal« auf »Entfernen« klicken – danach installierst du die neue Version aus dem Chrome Web Store." buttons {"Erweiterungsseite öffnen"} default button 1 with title "DriveReveal"
+OSA
+  open -a "Google Chrome" "chrome://extensions/" >/dev/null 2>&1 || true
 fi
 
-printf '%s' "$EXT_DEST" | pbcopy
+# ---------- setup guide ----------
+step "Setup-Guide öffnen"
+mkdir -p "$SUPPORT"
+rm -rf "$GUIDE" "$SUPPORT/ping.ok"
+cp -R "$SRC/guide" "$GUIDE"
+echo "  ✓ Der Guide ist oben rechts offen – folge einfach den Schritten dort."
 
-printf '\n\033[1;32m✓ Helper installiert.\033[0m Jetzt noch in Chrome (einmalig):\n\n'
-cat <<'TXT'
-  1. Oben rechts »Entwicklermodus« einschalten
-  2. »Entpackte Erweiterung laden« klicken
-  3. ⌘⇧G drücken, ⌘V, Enter, »Auswählen«
+START=$(date +%s)
+osascript -l JavaScript "$GUIDE/guide.js" "$GUIDE" "$EXT_ID" "$STORE_URL" "$SUPPORT" >/dev/null 2>"$TMP/guide.log"
+RC=$?
+ELAPSED=$(( $(date +%s) - START ))
 
-  Der Ordnerpfad ist schon kopiert. Falls die Seite nicht offen ist:
-  in Chrome  chrome://extensions  eingeben.
-
-TXT
-
-# Guide first (in front of Terminal), then open Chrome on the extensions page
-osascript <<'OSA' >/dev/null 2>&1
+if [ "$RC" != "0" ] && [ "$ELAPSED" -lt 8 ]; then
+  # Guide window could not open – simple dialogs instead
+  echo "  (Guide-Fenster nicht verfügbar – einfache Variante)"
+  osascript <<OSA >/dev/null 2>&1
 tell me to activate
-display dialog "Helper installiert ✓" & return & return & "Jetzt noch die Erweiterung in Chrome laden:" & return & return & "1.  »Entwicklermodus« einschalten (oben rechts)" & return & "2.  »Entpackte Erweiterung laden« klicken" & return & "3.  ⌘⇧G  →  ⌘V  →  Enter  →  »Auswählen«" & return & return & "Der Ordnerpfad ist schon kopiert." buttons {"Chrome öffnen"} default button 1 with title "DriveReveal"
+display dialog "Helper installiert ✓" & return & return & "Jetzt die Chrome-Erweiterung hinzufügen:" & return & "1.  Auf »Weiter« klicken – der Chrome Web Store öffnet sich" & return & "2.  »Zu Chrome hinzufügen« → »Erweiterung hinzufügen«" & return & return & "Danach öffnet sich die DriveReveal-Seite: dort »Jetzt testen«." buttons {"Weiter"} default button 1 with title "DriveReveal"
 OSA
-open -a "Google Chrome" "chrome://extensions/" >/dev/null 2>&1 || open "https://github.com/210BLC/drivereveal#installation" >/dev/null 2>&1 || true
+  open -a "Google Chrome" "$STORE_URL" >/dev/null 2>&1 || open "$STORE_URL"
+fi
+
+printf '\n\033[1;32m✓ Fertig!\033[0m Dieses Fenster kannst du schliessen.\n\n'

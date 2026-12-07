@@ -86,7 +86,6 @@
   .big:hover { box-shadow: 0 12px 38px rgba(230, 0, 126, .6); }
   .copied { background: #1F9D5A !important; }
   .hint .cmd { margin-top: 10px; }
-  .step.update { border-color: rgba(255, 79, 168, .7); }
   .step[hidden] { display: none; }
   ol.mini { margin: 12px 0 0; padding-left: 20px; }
   ol.mini li { margin: 4px 0; }
@@ -126,25 +125,20 @@
     <p>Google-Drive-Dateien mit einem Klick im Finder öffnen</p>
   </section>
 
-  <section class="step update" id="update" hidden>
-    <div class="num">↑</div>
-    <h2>Neue Version <span id="updVer"></span> verfügbar</h2>
+  <section class="step done">
+    <div class="num">✓</div>
+    <h2>Chrome-Erweiterung installiert</h2>
+    <div class="body"><p>Tipp: Puzzle-Symbol oben rechts in Chrome → DriveReveal <b>anheften</b>.</p></div>
+  </section>
+
+  <section class="step">
+    <div class="num">2</div>
+    <h2>Helper für den Mac</h2>
     <div class="body">
-      <p>Im Terminal einfügen und Enter – die Erweiterung aktualisiert sich danach von selbst.</p>
+      <p>Hast du mit dem Setup-Guide installiert? Dann ist das schon erledigt – weiter zu Schritt 3.</p>
+      <p>Sonst: Terminal öffnen (<kbd>⌘</kbd> + <kbd>Leertaste</kbd>, »Terminal«, <kbd>Enter</kbd>), diese Zeile einfügen, <kbd>Enter</kbd>:</p>
       <div class="cmd"><code class="installCmd"></code><button class="copyBtn" type="button">Kopieren</button></div>
     </div>
-  </section>
-
-  <section class="step done">
-    <div class="num">✓</div>
-    <h2>Helper installiert</h2>
-    <div class="body"><p>Mit der Zeile im Terminal erledigt.</p></div>
-  </section>
-
-  <section class="step done">
-    <div class="num">✓</div>
-    <h2>Chrome-Erweiterung geladen</h2>
-    <div class="body"><p>Tipp: Puzzle-Symbol oben rechts in Chrome → DriveReveal <b>anheften</b>.</p></div>
   </section>
 
   <section class="step active">
@@ -155,9 +149,7 @@
          Danach erscheint oben rechts die Mitteilung <b>»Alles bereit ✓«</b>.</p>
       <button id="test" class="big" type="button">Jetzt testen</button>
       <div id="testHint" class="hint">
-        <b>Keine Mitteilung?</b> Dann fehlt der Helper. Diese Zeile im Terminal einfügen
-        (<kbd>⌘</kbd> + <kbd>Leertaste</kbd> → »Terminal«), Enter, nochmal testen:
-        <div class="cmd"><code class="installCmd"></code><button class="copyBtn" type="button">Kopieren</button></div>
+        <b>Keine Mitteilung?</b> Dann fehlt der Helper – Schritt 2 ausführen und nochmal testen.
         <p style="margin:10px 0 0">Mitteilungen von »Skript-Editor« müssen in den Systemeinstellungen erlaubt sein.</p>
       </div>
     </div>
@@ -178,9 +170,9 @@
 
   <footer>
     <details>
-      <summary>Update &amp; Neu installieren</summary>
-      <p>Einfach dieselbe Zeile nochmal im Terminal ausführen – die Erweiterung übernimmt die neue Version
-         innert einer Minute automatisch (sonst Chrome einmal neu starten). Ein rotes »NEU« am DriveReveal-Symbol zeigt, wenn es ein Update gibt.</p>
+      <summary>Updates</summary>
+      <p>Die Erweiterung aktualisiert sich über den Chrome Web Store von selbst. Den Helper neu installieren:
+         dieselbe Zeile nochmal im Terminal ausführen.</p>
       <div class="cmd"><code class="installCmd"></code><button class="copyBtn" type="button">Kopieren</button></div>
     </details>
     <details>
@@ -192,8 +184,7 @@
     <details>
       <summary>Datenschutz</summary>
       <p>Alles läuft lokal. Die Erweiterung liest nur die Datei-ID aus der Drive-Adresse; der Helper schlägt sie in der lokalen
-         Datenbank von Drive für Desktop nach (nur lesend). Es werden keine Daten gesendet. Einzige Verbindung nach aussen:
-         die Erweiterung prüft auf GitHub, ob es eine neue Version gibt.</p>
+         Datenbank von Drive für Desktop nach (nur lesend). Es werden keine Daten gesendet. </p>
     </details>
     <details>
       <summary>Entfernen</summary>
