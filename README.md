@@ -10,7 +10,7 @@ Google-Drive-Dateien aus Chrome mit einem Klick im **Finder** öffnen – der lo
 2. Diese Zeile einfügen und <kbd>Enter</kbd> drücken:
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/210BLC/drivereveal/__COMMIT__/install.sh | bash -s -- __COMMIT__
+   curl -fsSL https://raw.githubusercontent.com/210BLC/drivereveal/172032e9f389c7a806c5f583ae4f72356ba35a05/install.sh | bash -s -- 172032e9f389c7a806c5f583ae4f72356ba35a05
    ```
 
 3. Oben rechts öffnet sich der **Setup-Guide** – er zeigt dir jeden Klick und hakt die Schritte selbst ab.
@@ -56,7 +56,7 @@ Eine neue Helper-Version erscheint nur hier im README und auf der DriveReveal-Se
 ## Entfernen
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/210BLC/drivereveal/__COMMIT__/uninstall.sh | bash
+curl -fsSL https://raw.githubusercontent.com/210BLC/drivereveal/172032e9f389c7a806c5f583ae4f72356ba35a05/uninstall.sh | bash
 ```
 
 Danach die Erweiterung unter `chrome://extensions` entfernen.
