@@ -1,5 +1,5 @@
 // Install/uninstall commands are pinned to one fixed, unchangeable commit of the GitHub repo.
-const COMMIT = '__COMMIT__';
+const COMMIT = '172032e9f389c7a806c5f583ae4f72356ba35a05';
 const REPO_RAW = `https://raw.githubusercontent.com/210BLC/drivereveal/${COMMIT}`;
 const INSTALL_CMD = `curl -fsSL ${REPO_RAW}/install.sh | bash -s -- ${COMMIT}`;
 const UNINSTALL_CMD = `curl -fsSL ${REPO_RAW}/uninstall.sh | bash`;
