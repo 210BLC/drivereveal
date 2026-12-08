@@ -4,15 +4,13 @@
   if (window.__driveRevealLoaded) return;
   window.__driveRevealLoaded = true;
 
-  const ID_PATTERNS = [/\/(?:d|folders)\/([\w-]{10,})/, /[?&]id=([\w-]{10,})/];
+  const ID_RE = /^[A-Za-z0-9_-]{10,128}$/;
   const IS_DRIVE = location.hostname === 'drive.google.com';
 
-  function idFromUrl(url) {
-    for (const re of ID_PATTERNS) {
-      const m = url.match(re);
-      if (m) return m[1];
-    }
-    return null;
+  function idFromLocation() {
+    const m = location.pathname.match(/\/(?:d|folders)\/([^/]+)/);
+    const id = m ? m[1] : new URLSearchParams(location.search).get('id');
+    return id && ID_RE.test(id) ? id : null;
   }
 
   // In Drive's list/grid view a selected file carries its ID in data-id
@@ -24,18 +22,56 @@
       '[role="option"][aria-selected="true"][data-id]'
     );
     const id = el && el.getAttribute('data-id');
-    return id && /^[\w-]{10,}$/.test(id) ? id : null;
+    return id && ID_RE.test(id) ? id : null;
   }
 
   function current() {
     const sel = selectedId();
     if (sel) return { id: sel, selected: true };
-    const id = idFromUrl(location.pathname + location.search);
+    const id = idFromLocation();
     return id ? { id, selected: false } : null;
   }
 
-  function launch(id) {
-    window.location.href = 'gdreveal://' + id;
+  // Result messages (static text only – nothing from the page or the helper is inserted as HTML)
+  const MESSAGES = {
+    revealed:   ['Im Finder gezeigt ✓', 'Der lokale Pfad liegt in der Zwischenablage.'],
+    opened:     ['Im Finder geöffnet ✓', 'Der lokale Pfad liegt in der Zwischenablage.'],
+    notlocal:   ['Nicht lokal gefunden', 'Der Drive-Pfad liegt in der Zwischenablage.'],
+    ambiguous:  ['Nicht eindeutig', 'Mehrere lokale Treffer – der Drive-Pfad liegt in der Zwischenablage.'],
+    badname:    ['Ungewöhnlicher Dateiname', 'Aus Sicherheitsgründen bitte direkt in Drive suchen.'],
+    notindrive: ['Nicht in deinem Drive', 'Nur »Für mich freigegeben«? Verknüpfung in »Meine Ablage« hinzufügen.'],
+    nodb:       ['Drive für Desktop fehlt', 'Google Drive für Desktop starten und anmelden.'],
+    nohelper:   ['Helper fehlt oder ist veraltet', 'Die Einrichtungsseite ist geöffnet – dort den Helper installieren.'],
+    incomplete: ['Ordnerangaben unvollständig', 'Drive für Desktop kennt nicht alle Ordner – bitte direkt in Drive suchen.'],
+    invalid:    ['Keine Datei erkannt', 'Datei öffnen oder in Drive eine Datei auswählen.'],
+    error:      ['Hat nicht geklappt', 'Bitte nochmal versuchen.']
+  };
+
+  function showResult(status) {
+    const [title, text] = MESSAGES[status] || MESSAGES.error;
+    toastTitle.textContent = title;
+    toastText.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 3600);
+  }
+
+  async function launch(id) {
+    if (!ID_RE.test(id)) return;
+    btn.classList.add('busy');
+    showResult.pending = setTimeout(() => {
+      toastTitle.textContent = 'Wird im Finder gezeigt …';
+      toastText.textContent = '';
+      toast.classList.add('show');
+    }, 150);
+    let status = 'error';
+    try {
+      const res = await chrome.runtime.sendMessage({ type: 'driveReveal:open', id });
+      if (res && typeof res.status === 'string') status = res.status;
+    } catch (e) { /* extension reloaded – keep 'error' */ }
+    clearTimeout(showResult.pending);
+    btn.classList.remove('busy');
+    showResult(status);
   }
 
   // ---------- UI ----------
@@ -98,6 +134,7 @@
       }
       .toast.show { opacity: 1; transform: translateY(0); }
       .toast b { display: block; font-weight: 600; margin-bottom: 2px; }
+      .toast small { display: block; }
       .toast .dot { flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
         background: linear-gradient(135deg, #6D5BFF, #14B8C8); }
       .toast small { opacity: .75; }
@@ -115,7 +152,7 @@
     </div>
     <div class="toast" role="status" aria-live="polite">
       <span class="dot">${GLYPH.replace('width="20" height="20"', 'width="16" height="16"')}</span>
-      <span class="msg"></span>
+      <span class="msg"><b class="t"></b><small class="x"></small></span>
       <span class="creator" aria-hidden="true"></span>
     </div>`;
   host.style.setProperty('--creator', `url("${chrome.runtime.getURL('icons/creator.png')}")`);
@@ -124,26 +161,14 @@
   const btn = root.querySelector('.btn');
   const sub = root.querySelector('.sub');
   const toast = root.querySelector('.toast');
-  const toastMsg = root.querySelector('.msg');
-
+  const toastTitle = root.querySelector('.msg .t');
+  const toastText = root.querySelector('.msg .x');
   let toastTimer;
-  function showToast(html, ms = 3200) {
-    toastMsg.innerHTML = html;
-    toast.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('show'), ms);
-  }
 
   function reveal() {
     const c = current();
-    if (!c) {
-      showToast('<b>Keine Datei erkannt</b><small>Datei öffnen oder in Drive eine Datei auswählen.</small>');
-      return false;
-    }
-    btn.classList.add('busy');
-    setTimeout(() => btn.classList.remove('busy'), 1200);
+    if (!c) { showResult('invalid'); return false; }
     launch(c.id);
-    showToast('<b>Wird im Finder gezeigt…</b><small>Der lokale Pfad liegt danach in der Zwischenablage.</small>');
     return true;
   }
 
@@ -182,10 +207,7 @@
     }
     // Use the file that was selected when the click started (Drive may clear selection on click)
     if (d.id) {
-      btn.classList.add('busy');
-      setTimeout(() => btn.classList.remove('busy'), 1200);
       launch(d.id.id);
-      showToast('<b>Wird im Finder gezeigt…</b><small>Der lokale Pfad liegt danach in der Zwischenablage.</small>');
     } else {
       reveal();
     }

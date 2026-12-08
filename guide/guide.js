@@ -2,6 +2,7 @@
 //   osascript -l JavaScript guide.js <guideDir> <extensionId> <storeUrl> <supportDir>
 //
 // Shows guide.html in a floating window on the right side of the screen.
+// Only three fixed commands are accepted, and only from the guide's own local page.
 // Every second it writes state.js for the page (Chrome installed? extension installed? test done?)
 // and reads commands from the page title ("cmd:<name>:<n>").
 
@@ -24,11 +25,11 @@ function run(argv) {
 
   // ---------- state ----------
   const CHROME_APPS = ['/Applications/Google Chrome.app', HOME + '/Applications/Google Chrome.app'];
-  const PREFS = '"' + HOME + '/Library/Application Support/Google/Chrome/"';
+  const PREFS = q(HOME + '/Library/Application Support/Google/Chrome');
 
   function extInstalled() {
     if (!/^[a-p]{32}$/.test(EXT_ID)) return false;
-    const hit = sh('grep -lsF ' + q('"' + EXT_ID + '"') + ' ' + PREFS + '*/"Secure Preferences" ' + PREFS + '*/Preferences | head -1');
+    const hit = sh('grep -lsF ' + q('"' + EXT_ID + '"') + ' ' + PREFS + '/*/"Secure Preferences" ' + PREFS + '/*/Preferences | head -1');
     return hit.length > 0;
   }
 
@@ -67,11 +68,17 @@ function run(argv) {
   const web = $.WKWebView.alloc.initWithFrameConfiguration($.NSMakeRect(0, 0, W, H), cfg);
   try { web.setValueForKey($.NSNumber.numberWithBool(false), $('drawsBackground')); } catch (e) {}
   web.autoresizingMask = 2 | 16;              // flexible width + height
+  try { web.unregisterDraggedTypes; } catch (e) {}   // dropped links/files must not replace the guide
   win.contentView = web;
-  web.loadFileURLAllowingReadAccessToURL(
-    $.NSURL.fileURLWithPath($(DIR + '/guide.html')),
-    $.NSURL.fileURLWithPath($(DIR))
-  );
+  const PAGE = $.NSURL.fileURLWithPath($(DIR + '/guide.html'));
+  const PAGE_URL = ObjC.unwrap(PAGE.absoluteString);
+  web.loadFileURLAllowingReadAccessToURL(PAGE, $.NSURL.fileURLWithPath($(DIR)));
+  const onOwnPage = () => {
+    try {
+      const u = ObjC.unwrap(web.URL.absoluteString).split(/[?#]/)[0];
+      return u === PAGE_URL || (u.startsWith('file://') && u.endsWith('/DriveReveal/guide/guide.html'));
+    } catch (e) { return false; }
+  };
 
   win.makeKeyAndOrderFront(null);
   app.activateIgnoringOtherApps(true);
@@ -93,15 +100,14 @@ function run(argv) {
     if (now - started > 45 * 60 * 1000) break; // safety: never hang around forever
 
     const title = ObjC.unwrap(web.title) || '';
-    if (title !== lastTitle) {
+    if (title !== lastTitle && onOwnPage()) {   // commands only from our own local page
       lastTitle = title;
-      const m = title.match(/^cmd:(\w+):/);
+      const m = title.match(/^cmd:(close|store|getchrome):\d+$/);
       if (m) {
         const cmd = m[1];
         if (cmd === 'close') break;
         if (cmd === 'store') sh('open -a "Google Chrome" ' + q(STORE_URL));
         if (cmd === 'getchrome') sh('open ' + q('https://www.google.com/chrome/'));
-        if (cmd === 'ping') sh('open ' + q('gdreveal://ping'));
       }
     }
   }

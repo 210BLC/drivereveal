@@ -98,6 +98,8 @@
   @keyframes blink { 0%,80%,100% { opacity: .2; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
   .later { text-align: center; opacity: 0; transition: opacity .5s; pointer-events: none; }
   .later.show { opacity: 1; pointer-events: auto; }
+  .hintline { margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .hintline b { color: #fff; }
 
   /* ---------- illustrations ---------- */
   .mock { position: relative; height: 150px; margin: 2px 0 14px; border-radius: 14px; overflow: hidden;
@@ -142,19 +144,12 @@
   .mwin.dark { background: #110E17; color: #fff; }
   .mwin.dark .mbar { background: #1E1828; } .mwin.dark .mbar i { background: #3A3046; }
   .mwin.dark .mbar span { background: #2A2234; color: #B9AFC6; }
-  .m3 .cursor { animation: c3 6.4s var(--ease) infinite; }
-  .m3 .ring { animation: r3 6.4s infinite; }
-  .m3 .mdialog { animation: d3 6.4s var(--ease) infinite; top: 30px; }
-  .m3 .okbadge { animation: k3 6.4s var(--ease) infinite; top: 104px; }
-  .m3 .tick { animation: t3 6.4s infinite; }
-  @keyframes c3 { 0% { transform: translate(180px, 150px); } 20%,28% { transform: translate(273px, 83px); }
-    42%,48% { transform: translate(74px, 70px); } 60%,66% { transform: translate(215px, 101px); } 85%,100% { transform: translate(320px, 170px); } }
-  @keyframes r3 { 0%,22% { left: 275px; top: 85px; opacity: 0; transform: scale(.4); } 25% { opacity: 1; } 31% { opacity: 0; transform: scale(1.6); }
-    44% { left: 76px; top: 72px; opacity: 0; transform: scale(.4); } 46% { opacity: 1; } 51% { left: 76px; top: 72px; opacity: 0; transform: scale(1.6); }
-    62% { left: 217px; top: 103px; opacity: 0; transform: scale(.4); } 64% { opacity: 1; } 70%,100% { left: 217px; top: 103px; opacity: 0; transform: scale(1.6); } }
-  @keyframes d3 { 0%,28% { opacity: 0; transform: translateY(8px) scale(.96); } 34%,66% { opacity: 1; transform: none; } 72%,100% { opacity: 0; transform: translateY(-4px) scale(.98); } }
-  @keyframes t3 { 0%,45% { opacity: 0; } 47%,100% { opacity: 1; } }
-  @keyframes k3 { 0%,72% { opacity: 0; transform: translateX(20px); } 78%,95% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+  .m3 .cursor { animation: c3 4.6s var(--ease) infinite; }
+  .m3 .ring { animation: r3 4.6s infinite; }
+  .m3 .okbadge { animation: k3 4.6s var(--ease) infinite; top: 104px; }
+  @keyframes c3 { 0% { transform: translate(180px, 150px); } 28%,40% { transform: translate(273px, 83px); } 75%,100% { transform: translate(330px, 160px); } }
+  @keyframes r3 { 0%,30% { left: 275px; top: 85px; opacity: 0; transform: scale(.4); } 33% { opacity: 1; } 40%,100% { left: 275px; top: 85px; opacity: 0; transform: scale(1.6); } }
+  @keyframes k3 { 0%,40% { opacity: 0; transform: translateX(20px); } 48%,90% { opacity: 1; transform: none; } 100% { opacity: 0; } }
   .m3 .mrow { padding-top: 18px; flex-direction: column; align-items: flex-start; gap: 6px; }
   .m3 .mrow small { color: #9A90A8; }
 
@@ -229,23 +224,20 @@
 
     <div class="step" id="s3">
       <div class="shead"><div class="dot">3</div><div><div class="stitle">Einmal testen</div>
-        <div class="ssub">Damit Chrome DriveReveal öffnen darf.</div></div></div>
+        <div class="ssub">Prüft, ob Chrome und Finder verbunden sind.</div></div></div>
       <div class="sbody"><div><div class="sinner">
         <div class="mock m3" aria-hidden="true">
           <div class="mwin dark">
             <div class="mbar"><i></i><i></i><i></i><span>DriveReveal</span></div>
             <div class="mrow"><small>Schritt 3 · Testen</small><span class="mbtn pinkb">Jetzt testen</span></div>
           </div>
-          <div class="mdialog"><b>»DriveReveal« öffnen?</b>
-            <div class="check"><i><b class="tick">✓</b></i> Immer erlauben</div>
-            <div class="r"><span class="mbtn ghost">Abbrechen</span><span class="mbtn blue">DriveReveal öffnen</span></div></div>
           <div class="okbadge"><em>✓</em> Alles bereit</div>
           <div class="ring"></div>
           <svg class="cursor" viewBox="0 0 18 22"><path d="M1 1l15 11-6.6 1.2L13 20.5l-3 1.3-3.6-7.3L1 19z" fill="#fff" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/></svg>
         </div>
-        <p>In Chrome ist der Tab <b>»DriveReveal«</b> aufgegangen. Dort auf <b>»Jetzt testen«</b> klicken, <b>»Immer erlauben«</b> anhaken und bestätigen.</p>
+        <p>In Chrome ist der Tab <b>»DriveReveal«</b> aufgegangen. Dort einfach auf <b>»Jetzt testen«</b> klicken – fertig.</p>
         <div class="wait"><span class="dots"><i></i><i></i><i></i></span><span>Ich lausche … 👂</span></div>
-        <div class="later" id="later3"><button class="link" id="ping" type="button">Kein DriveReveal-Tab da? Hier testen</button></div>
+        <div class="later hintline" id="later3">Kein DriveReveal-Tab da? In Chrome oben rechts auf das Puzzle-Symbol → bei DriveReveal auf <b>⋮</b> → <b>Einrichtung &amp; Hilfe</b>.</div>
       </div></div></div>
     </div>
   </div>

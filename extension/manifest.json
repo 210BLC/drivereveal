@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "DriveReveal – In Finder öffnen",
   "short_name": "DriveReveal",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Öffnet Google-Drive-Dateien und -Ordner mit einem Klick im Finder. Für Mac mit Google Drive für Desktop.",
   "icons": {
     "16": "icons/icon16.png",
@@ -22,9 +22,9 @@
   },
   "permissions": [
     "contextMenus",
-    "scripting",
     "activeTab",
-    "storage"
+    "storage",
+    "nativeMessaging"
   ],
   "content_scripts": [
     {
@@ -55,7 +55,8 @@
       "matches": [
         "https://drive.google.com/*",
         "https://docs.google.com/*"
-      ]
+      ],
+      "use_dynamic_url": true
     }
   ]
 }

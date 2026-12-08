@@ -1,5 +1,7 @@
-const REPO_RAW = 'https://raw.githubusercontent.com/210BLC/drivereveal/main';
-const INSTALL_CMD = `curl -fsSL ${REPO_RAW}/install.sh | bash`;
+// Install/uninstall commands are pinned to one fixed, unchangeable commit of the GitHub repo.
+const COMMIT = '__COMMIT__';
+const REPO_RAW = `https://raw.githubusercontent.com/210BLC/drivereveal/${COMMIT}`;
+const INSTALL_CMD = `curl -fsSL ${REPO_RAW}/install.sh | bash -s -- ${COMMIT}`;
 const UNINSTALL_CMD = `curl -fsSL ${REPO_RAW}/uninstall.sh | bash`;
 
 document.querySelectorAll('.installCmd').forEach((el) => { el.textContent = INSTALL_CMD; });
@@ -88,7 +90,14 @@ if (embers && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   }
 }
 
-document.getElementById('test').addEventListener('click', () => {
-  window.location.href = 'gdreveal://ping';
-  setTimeout(() => document.getElementById('testHint').classList.add('show'), 4000);
+// Connection test through Chrome native messaging (no browser prompt needed)
+document.getElementById('test').addEventListener('click', async () => {
+  const ok = document.getElementById('testOk'), hint = document.getElementById('testHint');
+  ok.classList.remove('show'); hint.classList.remove('show');
+  let pong = false;
+  try {
+    const res = await chrome.runtime.sendNativeMessage('ch.drivereveal.helper', { cmd: 'ping' });
+    pong = !!(res && res.status === 'pong');
+  } catch (e) { pong = false; }
+  (pong ? ok : hint).classList.add('show');
 });

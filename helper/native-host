@@ -1,0 +1,45 @@
+#!/bin/bash
+# DriveReveal – native messaging host.
+#
+# Chrome starts this program only for the DriveReveal extension: the host manifest
+# (ch.drivereveal.helper.json) lists exactly one allowed origin, the extension's ID.
+# Websites cannot start it or talk to it.
+#
+# Protocol (Chrome native messaging): 4-byte length in native byte order + UTF-8 JSON.
+# Accepted messages – nothing else:
+#   {"cmd":"ping"}
+#   {"cmd":"reveal","id":"<Drive-ID>"}
+# Answer: {"ok":true,"status":"<status word from reveal.sh>"}
+
+export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
+PATH=/usr/bin:/bin:/usr/sbin:/sbin
+
+EXT_ORIGIN="chrome-extension://iknocnonekkjnaediooknfenddlnokio/"
+HERE=$(cd -P -- "$(dirname -- "$0")" && pwd -P)
+
+# Chrome passes the calling extension's origin as the first argument – double-check it.
+[ "$1" = "$EXT_ORIGIN" ] || exit 1
+
+reply() {   # $1: ASCII-only JSON
+  local s="$1" n=${#1}
+  printf "\\x$(printf %02x $((n & 255)))\\x$(printf %02x $(((n >> 8) & 255)))\\x$(printf %02x $(((n >> 16) & 255)))\\x$(printf %02x $(((n >> 24) & 255)))"
+  printf '%s' "$s"
+}
+
+LEN=$(dd bs=1 count=4 2>/dev/null | od -An -tu4 | tr -d ' \n')
+[[ "$LEN" =~ ^[0-9]+$ ]] && [ "$LEN" -gt 0 ] && [ "$LEN" -le 1024 ] || exit 1
+MSG=$(dd bs=1 count="$LEN" 2>/dev/null)
+
+RE_PING='^\{"cmd":"ping"\}$'
+RE_REVEAL='^\{"cmd":"reveal","id":"([A-Za-z0-9_-]{10,128})"\}$'
+
+if [[ "$MSG" =~ $RE_PING ]]; then
+  STATUS=$("$HERE/reveal.sh" ping </dev/null 2>/dev/null)
+elif [[ "$MSG" =~ $RE_REVEAL ]]; then
+  STATUS=$("$HERE/reveal.sh" "${BASH_REMATCH[1]}" </dev/null 2>/dev/null)
+else
+  STATUS=invalid
+fi
+
+[[ "$STATUS" =~ ^[a-z]{2,20}$ ]] || STATUS=error
+reply "{\"ok\":true,\"status\":\"$STATUS\"}"

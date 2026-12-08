@@ -95,6 +95,8 @@
   .hint { margin-top: 12px; font-size: 13.5px; padding: 10px 12px; border-radius: 10px;
     background: rgba(230, 0, 126, .1); border: 1px solid rgba(230, 0, 126, .25); color: #F2C9DD; display: none; }
   .hint.show { display: block; }
+  .trust { margin-top: 12px !important; font-size: 12.5px; color: #C9BFD3; }
+  .hint.ok { background: rgba(43, 212, 125, .1); border-color: rgba(43, 212, 125, .35); color: #C9F5DC; }
 
   .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
   .way { border: 1px solid var(--line); background: rgba(255, 255, 255, .02); border-radius: 14px; padding: 12px 14px; font-size: 13.5px; }
@@ -138,6 +140,8 @@
       <p>Hast du mit dem Setup-Guide installiert? Dann ist das schon erledigt – weiter zu Schritt 3.</p>
       <p>Sonst: Terminal öffnen (<kbd>⌘</kbd> + <kbd>Leertaste</kbd>, »Terminal«, <kbd>Enter</kbd>), diese Zeile einfügen, <kbd>Enter</kbd>:</p>
       <div class="cmd"><code class="installCmd"></code><button class="copyBtn" type="button">Kopieren</button></div>
+      <p class="trust">🔒 Installationszeilen nur von dieser Seite oder von der Startseite github.com/210BLC/drivereveal
+         (Adresse ohne lange Nummer dahinter) verwenden – nie aus Chat-Nachrichten, E-Mails oder anderen Webseiten.</p>
     </div>
   </section>
 
@@ -145,12 +149,11 @@
     <div class="num">3</div>
     <h2>Testen</h2>
     <div class="body">
-      <p>Chrome fragt einmal, ob DriveReveal geöffnet werden darf: <b>»Immer erlauben«</b> anhaken und bestätigen.
-         Danach erscheint oben rechts die Mitteilung <b>»Alles bereit ✓«</b>.</p>
+      <p>Ein Klick prüft, ob Chrome und der Helper miteinander sprechen.</p>
       <button id="test" class="big" type="button">Jetzt testen</button>
+      <div id="testOk" class="hint ok"><b>Alles bereit ✓</b> Chrome und Helper sind verbunden. Öffne eine Drive-Datei und klicke rechts am Rand auf »In Finder öffnen«.</div>
       <div id="testHint" class="hint">
-        <b>Keine Mitteilung?</b> Dann fehlt der Helper – Schritt 2 ausführen und nochmal testen.
-        <p style="margin:10px 0 0">Mitteilungen von »Skript-Editor« müssen in den Systemeinstellungen erlaubt sein.</p>
+        <b>Der Helper fehlt noch.</b> Schritt 2 ausführen (Zeile ins Terminal), danach hier nochmal testen.
       </div>
     </div>
   </section>

@@ -1,37 +1,60 @@
 // DriveReveal – background service worker
-// Toolbar button, keyboard shortcut (⌥⇧F) and right-click menu on Drive links.
+// Toolbar button, keyboard shortcut (⌥⇧F), right-click menu on Drive links, and the bridge to the
+// DriveReveal helper on the Mac. The helper is reached only via Chrome native messaging: Chrome starts
+// it for this extension alone (allowed_origins in the host manifest), websites cannot reach it.
 
-const ID_PATTERNS = [/\/(?:d|folders)\/([\w-]{10,})/, /[?&]id=([\w-]{10,})/];
+const HOST = 'ch.drivereveal.helper';
+const DRIVE_HOSTS = new Set(['drive.google.com', 'docs.google.com']);
+const ID_RE = /^[A-Za-z0-9_-]{10,128}$/;
+const STATUS_RE = /^[a-z]{2,20}$/;
 
+// Returns the Drive file/folder ID of a real https://drive.google.com or docs.google.com link, else null.
+// The host is compared exactly – look-alikes such as drive.google.com.example.org are rejected.
 function idFromUrl(url) {
-  if (!url) return null;
-  // Unwrap redirect links (google.com/url?q=..., Slack/Mail tracking links with a ?url= param)
-  try {
-    const u = new URL(url);
-    const inner = u.searchParams.get('q') || u.searchParams.get('url');
-    if (inner && /(drive|docs)\.google\.com/.test(inner)) url = inner;
-  } catch (e) { /* not a URL */ }
-  if (!/(drive|docs)\.google\.com/.test(url)) return null;
-  for (const re of ID_PATTERNS) {
-    const m = url.match(re);
-    if (m) return m[1];
+  let u;
+  try { u = new URL(url); } catch (e) { return null; }
+  // Google's own redirect links (https://www.google.com/url?q=<drive link>)
+  if (u.protocol === 'https:' && u.hostname === 'www.google.com' && u.pathname === '/url') {
+    try { u = new URL(u.searchParams.get('q') || u.searchParams.get('url') || ''); } catch (e) { return null; }
   }
-  return null;
+  if (u.protocol !== 'https:' || !DRIVE_HOSTS.has(u.hostname)) return null;
+  const m = u.pathname.match(/\/(?:d|folders)\/([^/]+)/);
+  const id = m ? m[1] : u.searchParams.get('id');
+  return id && ID_RE.test(id) ? id : null;
 }
 
-// Runs inside the page: hands the link to the DriveReveal helper app on the Mac
-function launchInPage(id) {
-  window.location.href = 'gdreveal://' + id;
+// Ask the helper to show the item in Finder. Returns a status word.
+async function revealId(id) {
+  if (!ID_RE.test(id)) return 'invalid';
+  try {
+    const res = await chrome.runtime.sendNativeMessage(HOST, { cmd: 'reveal', id });
+    const status = res && typeof res.status === 'string' && STATUS_RE.test(res.status) ? res.status : 'error';
+    return status;
+  } catch (e) {
+    return 'nohelper';   // helper not installed (or not reachable)
+  }
 }
 
-async function launch(tabId, id) {
-  await chrome.scripting.executeScript({ target: { tabId }, func: launchInPage, args: [id] });
+let setupOpened = false;
+function openSetupOnce() {
+  if (setupOpened) return;
+  setupOpened = true;
+  chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
 }
 
-async function flashBadge(text, color) {
-  await chrome.action.setBadgeBackgroundColor({ color });
-  await chrome.action.setBadgeText({ text });
+const OK = new Set(['revealed', 'opened']);
+async function flashBadge(status) {
+  const good = OK.has(status);
+  await chrome.action.setBadgeBackgroundColor({ color: good ? '#3B6BF6' : '#E5484D' });
+  await chrome.action.setBadgeText({ text: good ? '✓' : '!' });
   setTimeout(() => chrome.action.setBadgeText({ text: '' }), 2500);
+}
+
+async function revealAndReport(id) {
+  const status = await revealId(id);
+  flashBadge(status);
+  if (status === 'nohelper') openSetupOnce();
+  return status;
 }
 
 async function revealActiveTab(tab) {
@@ -42,14 +65,17 @@ async function revealActiveTab(tab) {
     if (res && res.ok) return;
   } catch (e) { /* no content script on this page */ }
   const id = idFromUrl(tab.url);
-  if (!id) return flashBadge('?', '#E5484D');
-  try {
-    await launch(tab.id, id);
-    flashBadge('✓', '#3B6BF6');
-  } catch (e) {
-    flashBadge('!', '#E5484D');
-  }
+  if (!id) { flashBadge('invalid'); return; }
+  revealAndReport(id);
 }
+
+// Requests from our own content script (button on Drive/Docs pages)
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (sender.id !== chrome.runtime.id || !msg || msg.type !== 'driveReveal:open') return;
+  if (typeof msg.id !== 'string' || !ID_RE.test(msg.id)) { sendResponse({ status: 'invalid' }); return; }
+  revealAndReport(msg.id).then((status) => sendResponse({ status }));
+  return true;   // answer asynchronously
+});
 
 chrome.runtime.onInstalled.addListener(async (details) => {
   if (details.reason === 'install') {
@@ -66,33 +92,28 @@ chrome.runtime.onInstalled.addListener(async (details) => {
     title: 'Im Finder öffnen',
     contexts: ['link'],
     targetUrlPatterns: [
-      '*://drive.google.com/*',
-      '*://docs.google.com/*',
-      '*://www.google.com/url*'
+      'https://drive.google.com/*',
+      'https://docs.google.com/*',
+      'https://www.google.com/url*'
     ]
   });
   chrome.contextMenus.create({
     id: 'driveReveal-page',
     title: 'Im Finder öffnen',
     contexts: ['page'],
-    documentUrlPatterns: ['*://drive.google.com/*', '*://docs.google.com/*']
+    documentUrlPatterns: ['https://drive.google.com/*', 'https://docs.google.com/*']
   });
 });
 
-chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId === 'driveReveal-help') {
-    return chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
+    chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
+    return;
   }
-  if (!tab || tab.id == null) return;
-  if (info.menuItemId === 'driveReveal-page') return revealActiveTab(tab);
+  if (info.menuItemId === 'driveReveal-page') { revealActiveTab(tab); return; }
   const id = idFromUrl(info.linkUrl);
-  if (!id) return flashBadge('?', '#E5484D');
-  try {
-    await launch(tab.id, id);
-    flashBadge('✓', '#3B6BF6');
-  } catch (e) {
-    flashBadge('!', '#E5484D');
-  }
+  if (!id) { flashBadge('invalid'); return; }
+  revealAndReport(id);
 });
 
 chrome.action.onClicked.addListener(revealActiveTab);

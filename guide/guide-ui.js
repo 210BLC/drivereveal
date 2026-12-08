@@ -123,7 +123,6 @@ $('store').addEventListener('click', () => {
   setTimeout(() => $('later2').classList.add('show'), 20000);
 });
 $('skip2').addEventListener('click', () => { ui.manual2 = true; apply(); });
-$('ping').addEventListener('click', () => { send('ping'); toast('Teste … 🔍'); });
 $('close').addEventListener('click', () => send('close'));
 
 // ---------- confetti ----------
